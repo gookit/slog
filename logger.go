@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gookit/goutil"
+	"github.com/gookit/goutil/strutil"
 )
 
 // Logger log dispatcher definition.
@@ -102,6 +103,9 @@ func (l *Logger) newRecord() *Record {
 	r := l.recordPool.Get().(*Record)
 	r.reuse = false
 	r.freed = false
+	r.Channel = strutil.OrElse(l.ChannelName, DefaultChannelName)
+	r.CallerFlag = l.CallerFlag
+	r.CallerSkip = l.CallerSkip
 
 	// NOTE: copy global fields into the record instead of sharing the map by
 	// reference. Otherwise processors / Record.AddField would mutate the shared
@@ -143,7 +147,6 @@ func (l *Logger) releaseRecord(r *Record) {
 	r.reuse = false
 	r.freed = true
 
-	r.CallerSkip = l.CallerSkip
 	l.recordPool.Put(r)
 }
 
