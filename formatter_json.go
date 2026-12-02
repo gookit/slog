@@ -2,6 +2,7 @@ package slog
 
 import (
 	"encoding/json"
+	"sort"
 
 	"github.com/valyala/bytebufferpool"
 )
@@ -108,13 +109,25 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 		}
 	}
 
-	// exported custom record fields
+	// Reserve literal custom field names before moving collisions.
+	var collisions []string
 	for field, value := range r.Fields {
-		fieldKey := field
 		if _, has := logData[field]; has {
-			fieldKey = "fields." + field
+			collisions = append(collisions, field)
+			continue
 		}
-		logData[fieldKey] = value
+		logData[field] = value
+	}
+	sort.Strings(collisions)
+	for _, field := range collisions {
+		fieldKey := "fields." + field
+		for {
+			if _, has := logData[fieldKey]; !has {
+				break
+			}
+			fieldKey = "fields." + fieldKey
+		}
+		logData[fieldKey] = r.Fields[field]
 	}
 
 	// sort.Interface()
