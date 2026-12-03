@@ -5,9 +5,9 @@ import (
 	"path"
 	"time"
 
+	"github.com/gookit/rotatefile"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
-	"github.com/gookit/rotatefile"
 )
 
 type GLogConfig137 struct {

@@ -13,8 +13,8 @@ import (
 	"github.com/gookit/goutil/byteutil"
 	"github.com/gookit/goutil/errorx"
 	"github.com/gookit/goutil/testutil"
-	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/goutil/timex"
+	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
 )
@@ -332,7 +332,6 @@ func TestAddProcessor(t *testing.T) {
 	assert.Contains(t, str, "Debug message")
 	assert.Contains(t, str, "Debugf message")
 }
-
 
 func TestPrependExitHandler(t *testing.T) {
 	defer slog.Reset()

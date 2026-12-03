@@ -9,8 +9,8 @@ import (
 
 	"github.com/gookit/goutil/dump"
 	"github.com/gookit/goutil/errorx"
-	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/goutil/timex"
+	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
 )

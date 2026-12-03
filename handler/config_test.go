@@ -9,9 +9,9 @@ import (
 	"github.com/gookit/goutil/fsutil"
 	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/goutil/x/fmtutil"
+	"github.com/gookit/rotatefile"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
-	"github.com/gookit/rotatefile"
 )
 
 func TestNewConfig(t *testing.T) {

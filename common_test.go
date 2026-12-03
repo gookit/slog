@@ -181,7 +181,7 @@ type testHandler struct {
 	// hooks
 	beforeFormat func(r *slog.Record)
 	beforeWrite  func(r *slog.Record)
-	callOnFlush func()
+	callOnFlush  func()
 	// NOTE: 如果设置为true，默认会让 error,fatal 等信息提前被reset丢弃掉.
 	// see Logger.writeRecord()
 	resetOnFlush bool

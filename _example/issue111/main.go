@@ -7,9 +7,9 @@ import (
 
 	"github.com/gookit/goutil/syncs"
 	"github.com/gookit/goutil/timex"
+	"github.com/gookit/rotatefile"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
-	"github.com/gookit/rotatefile"
 )
 
 const pth = "./logs/main.log"

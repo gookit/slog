@@ -8,9 +8,9 @@ import (
 
 	"github.com/gookit/goutil/errorx"
 	"github.com/gookit/goutil/fsutil"
-	"github.com/gookit/slog"
-	"github.com/gookit/rotatefile/bufwrite"
 	"github.com/gookit/rotatefile"
+	"github.com/gookit/rotatefile/bufwrite"
+	"github.com/gookit/slog"
 )
 
 // the buff mode constants

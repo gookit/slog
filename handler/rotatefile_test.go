@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/gookit/goutil/fsutil"
-	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/goutil/timex"
+	"github.com/gookit/goutil/x/assert"
+	"github.com/gookit/rotatefile"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
 	"github.com/gookit/slog/internal"
-	"github.com/gookit/rotatefile"
 )
 
 func TestNewRotateFileHandler(t *testing.T) {

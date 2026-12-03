@@ -4,8 +4,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/gookit/slog"
 	"github.com/gookit/rotatefile/bufwrite"
+	"github.com/gookit/slog"
 )
 
 // NewBuffered create new BufferedHandler

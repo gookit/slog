@@ -114,7 +114,6 @@ func (m M) String() string { return mapToString(m) }
 // DataValue for quick add data field to log Record.Data TODO
 //
 // Usage: slog.Info("some message", slog.NewValue("ip", "ip value"))
-//
 type DataValue struct {
 	Key string
 	Val any
@@ -123,7 +122,6 @@ type DataValue struct {
 // LogField for quick add new field to log Record.Fields TODO
 //
 // Usage: slog.Info("some message", slog.NewField("ip", "ip value"))
-//
 type LogField struct {
 	Key string
 	Val any

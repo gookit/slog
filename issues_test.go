@@ -9,11 +9,11 @@ import (
 
 	"github.com/gookit/goutil/byteutil"
 	"github.com/gookit/goutil/fsutil"
-	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/goutil/timex"
+	"github.com/gookit/goutil/x/assert"
+	"github.com/gookit/rotatefile"
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
-	"github.com/gookit/rotatefile"
 )
 
 // https://github.com/gookit/slog/issues/27

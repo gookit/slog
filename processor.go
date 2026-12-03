@@ -102,7 +102,7 @@ func AppendCtxKeys(keys ...string) Processor {
 }
 
 // CtxKeysProcessor append context keys to Record.Data, Record.Fields, Record.Extra
-//  - dist: "data" | "fields" | "extra"
+//   - dist: "data" | "fields" | "extra"
 func CtxKeysProcessor(dist string, keys ...string) Processor {
 	return ProcessorFunc(func(r *Record) {
 		if r.Ctx == nil {
