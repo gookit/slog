@@ -3,6 +3,7 @@ package slog
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/gookit/goutil/errorx"
 	"github.com/gookit/goutil/timex"
@@ -42,6 +43,27 @@ func TestInner_parseTemplateToFields(t *testing.T) {
 	str = revertTemplateString(ss)
 	assert.Eq(t, testTemplate, str)
 	// dump.P(ss, str)
+}
+
+// regression: FormatLevelName padded by rune count but truncated by byte count.
+// A multi-byte level name must be cut on a rune boundary, not in the middle of a rune.
+func TestUtil_FormatLevelName_multibyte(t *testing.T) {
+	// "信息" is 2 runes but 6 bytes.
+	assert.Eq(t, "信息", FormatLevelName("信息", 2))
+	assert.Eq(t, "警", FormatLevelName("警告", 1))
+	// padding branch counts runes, so truncation must too.
+	assert.Eq(t, "信息  ", FormatLevelName("信息", 4))
+	assert.Eq(t, "信息    ", FormatLevelName("信息", 6))
+
+	// the produced name is written to log output, it must stay valid UTF-8
+	for _, n := range []int{1, 2, 3, 4, 5} {
+		out := FormatLevelName("信息", n)
+		assert.True(t, utf8.ValidString(out), "length %d produced invalid UTF-8: %q", n, out)
+	}
+
+	// ASCII names keep the old behavior
+	assert.Eq(t, "IN", FormatLevelName("INFO", 2))
+	assert.Eq(t, "INFO  ", FormatLevelName("INFO", 6))
 }
 
 func TestUtil_EncodeToString(t *testing.T) {

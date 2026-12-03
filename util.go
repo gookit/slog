@@ -26,10 +26,19 @@ import (
 // FormatLevelName Format the level name, specify the length returned,
 // fill the space with less length, and truncate than the length
 func FormatLevelName(name string, length int) string {
+	// fast path: the byte length is never less than the rune count.
 	if len(name) < length {
 		return fmt.Sprintf("%-"+strconv.Itoa(length)+"s", name)
 	}
-	return name[:length]
+
+	// NOTE: padding with "%-Ns" counts runes, so truncation must work on runes
+	// too. Slicing name[:length] by bytes would cut a multi-byte rune in half
+	// and emit invalid UTF-8 (eg: a multi-byte level name).
+	runes := []rune(name)
+	if len(runes) < length {
+		return fmt.Sprintf("%-"+strconv.Itoa(length)+"s", name)
+	}
+	return string(runes[:length])
 }
 
 func buildLowerLevelName() map[Level]string {
