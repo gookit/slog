@@ -168,6 +168,24 @@ func TestTextFormatter_LimitLevelNameLen2(t *testing.T) {
 	assert.StrContains(t, str, "[WARNING]")
 }
 
+func TestTextFormatter_RepeatedCustomFields(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		fields slog.M
+		want   string
+	}{
+		{"unformatted field", slog.M{"request_id": "r1", "user_id": 42}, "r1|r1\nUN-CONFIGURED FIELDS: {user_id:42}\n"},
+		{"all fields formatted", slog.M{"request_id": "r1"}, "r1|r1\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			formatter := slog.NewTextFormatter("{{request_id}}|{{request_id}}\n")
+			output, err := formatter.Format(&slog.Record{Fields: test.fields})
+			assert.NoErr(t, err)
+			assert.Eq(t, test.want, string(output))
+		})
+	}
+}
+
 func TestNewJSONFormatter(t *testing.T) {
 	f := slog.NewJSONFormatter()
 	f.AddField(slog.FieldKeyTimestamp)
