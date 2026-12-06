@@ -255,3 +255,27 @@ func TestRecord_useMultiTimes(t *testing.T) {
 		wg.Wait()
 	})
 }
+
+// WithData keeps its own copy of the map, as WithFields does, so a caller can reuse or change the map it passed
+// without changing what the record logs.
+func TestRecord_WithDataCopiesTheMap(t *testing.T) {
+	w := newBuffer()
+	h := handler.NewIOWriter(w, slog.AllLevels)
+	h.SetFormatter(slog.NewJSONFormatter())
+	l := slog.NewWithConfig(func(l *slog.Logger) {
+		l.DoNothingOnPanicFatal()
+	})
+	l.SetHandlers([]slog.Handler{h})
+
+	data := slog.M{"user": "alice"}
+	child := l.WithData(data)
+	data["user"] = "bob"
+	data["added"] = 1
+
+	child.Info("hello")
+
+	out := w.String()
+	assert.Contains(t, out, `"user":"alice"`)
+	assert.NotContains(t, out, "bob")
+	assert.NotContains(t, out, "added")
+}
