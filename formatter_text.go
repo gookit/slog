@@ -2,7 +2,6 @@ package slog
 
 import (
 	"github.com/gookit/color"
-	"github.com/gookit/goutil/arrutil"
 	"github.com/valyala/bytebufferpool"
 )
 
@@ -155,7 +154,7 @@ func (f *TextFormatter) Format(r *Record) ([]byte, error) {
 	defer textPool.Put(buf)
 
 	// record formatted custom fields
-	var formattedFields []string
+	formattedFields := make(map[string]struct{})
 
 	for _, field := range f.fields {
 		// is not field name. eg: "}}] "
@@ -196,7 +195,7 @@ func (f *TextFormatter) Format(r *Record) ([]byte, error) {
 			}
 		default:
 			if _, ok := r.Fields[field]; ok {
-				formattedFields = append(formattedFields, field)
+				formattedFields[field] = struct{}{}
 				buf.WriteString(f.EncodeFunc(r.Fields[field]))
 			} else {
 				buf.WriteString(field)
@@ -208,7 +207,7 @@ func (f *TextFormatter) Format(r *Record) ([]byte, error) {
 	if fLen := len(r.Fields); fLen > 0 && fLen != len(formattedFields) {
 		unformattedFields := make(map[string]any)
 		for k, v := range r.Fields {
-			if !arrutil.StringsContains(formattedFields, k) {
+			if _, ok := formattedFields[k]; !ok {
 				unformattedFields[k] = v
 			}
 		}
