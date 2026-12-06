@@ -128,9 +128,19 @@ func (r *Record) WithError(err error) *Record {
 }
 
 // WithData on record
+//
+// The record keeps its own copy of the map, as WithFields does, so a caller can reuse or change the map it passed
+// without changing what the record logs.
 func (r *Record) WithData(data M) *Record {
 	nr := r.Copy()
-	nr.Data = data
+	if data == nil {
+		nr.Data = nil
+		return nr
+	}
+	nr.Data = make(M, len(data))
+	for k, v := range data {
+		nr.Data[k] = v
+	}
 	return nr
 }
 
