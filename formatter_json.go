@@ -56,8 +56,8 @@ func NewJSONFormatter(fn ...func(f *JSONFormatter)) *JSONFormatter {
 		TimeFormat: DefaultTimeFormat,
 	}
 
-	if len(fn) > 0 {
-		fn[0](f)
+	for _, configure := range fn {
+		configure(f)
 	}
 	return f
 }
