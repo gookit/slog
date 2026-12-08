@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gookit/goutil/strutil"
@@ -488,5 +489,13 @@ func (r *Record) GoString() string {
 
 func (r *Record) timestamp() string {
 	s := strconv.FormatInt(r.Time.UnixMicro(), 10)
-	return s[:10] + "." + s[10:]
+	sign := ""
+	if s[0] == '-' {
+		sign, s = "-", s[1:]
+	}
+	if len(s) < 7 {
+		s = strings.Repeat("0", 7-len(s)) + s
+	}
+	split := len(s) - 6
+	return sign + s[:split] + "." + s[split:]
 }
