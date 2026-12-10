@@ -63,29 +63,34 @@ func (l *Logger) writeRecord(level Level, r *Record) {
 	// reset init flag, useful for repeat use Record
 	r.inited = false
 
-	for _, handler := range l.handlers {
-		if handler.IsHandling(level) {
-			// init record, call processors
-			if !r.inited {
-				r.Init(l.LowerLevelName)
-				r.beforeHandle(l)
-			}
+	// a closed logger has closed handlers: writing to them only fails per record,
+	// so the record is dropped once Close() has run. The panic/exit side effects
+	// of the level are kept below.
+	if !l.closed {
+		for _, handler := range l.handlers {
+			if handler.IsHandling(level) {
+				// init record, call processors
+				if !r.inited {
+					r.Init(l.LowerLevelName)
+					r.beforeHandle(l)
+				}
 
-			// do write a log message by handler
-			if err := handler.Handle(r); err != nil {
-				l.err = err
-				printStderr("slog: failed to handle log, error:", err)
+				// do write a log message by handler
+				if err := handler.Handle(r); err != nil {
+					l.err = err
+					printStderr("slog: failed to handle log, error:", err)
+				}
 			}
+		}
+
+		// flush logs on level <= error level.
+		if level <= ErrorLevel {
+			l.flushAll() // has been in lock
 		}
 	}
 
 	// ---- after write log ----
 	r.Time = emptyTime
-
-	// flush logs on level <= error level.
-	if level <= ErrorLevel {
-		l.flushAll() // has been in lock
-	}
 
 	if level <= PanicLevel {
 		l.PanicFunc(r)

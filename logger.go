@@ -3,6 +3,7 @@ package slog
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gookit/goutil"
@@ -14,7 +15,8 @@ import (
 // The logger implements the `github.com/gookit/gsr.Logger`
 type Logger struct {
 	name string
-	// lock for writing logs
+	// mu guards the write path and the mutable logger state: err, closed,
+	// handlers and processors are only read and written while it is held.
 	mu sync.Mutex
 	// logger latest error
 	err error
@@ -24,6 +26,12 @@ type Logger struct {
 	// log handlers for logger
 	handlers   []Handler
 	processors []Processor
+
+	// snap is a copy of the handler list and the closed flag for the readers that
+	// must not take mu: the shouldHandle() gate on every log call, and VisitAll().
+	// It is replaced on every handler change, so it never shares a backing array
+	// with handlers, which the write path appends to.
+	snap atomic.Value // loggerSnapshot
 
 	// reusable empty record
 	recordPool sync.Pool
@@ -96,6 +104,25 @@ func NewWithName(name string, fns ...LoggerFn) *Logger {
 		return newRecord(logger)
 	}
 	return logger.Config(fns...)
+}
+
+// loggerSnapshot is the lock-free view of the handler list kept in Logger.snap.
+type loggerSnapshot struct {
+	handlers []Handler
+	closed   bool
+}
+
+// publishSnapshot replaces the lock-free view. Callers must hold l.mu.
+func (l *Logger) publishSnapshot() {
+	hs := make([]Handler, len(l.handlers))
+	copy(hs, l.handlers)
+	l.snap.Store(loggerSnapshot{handlers: hs, closed: l.closed})
+}
+
+// snapshot returns the current lock-free view of the handlers and the closed flag.
+func (l *Logger) snapshot() loggerSnapshot {
+	s, _ := l.snap.Load().(loggerSnapshot)
+	return s
 }
 
 // NewRecord get new logger record
@@ -281,9 +308,10 @@ func (l *Logger) FlushAll() error { return l.lockAndFlushAll() }
 func (l *Logger) lockAndFlushAll() error {
 	l.mu.Lock()
 	l.flushAll()
+	err := l.err
 	l.mu.Unlock()
 
-	return l.err
+	return err
 }
 
 // flush all without lock
@@ -314,22 +342,30 @@ func (l *Logger) Close() error {
 		return nil
 	}
 	l.closed = true
+	l.publishSnapshot()
 	l.mu.Unlock()
 
 	_ = l.VisitAll(func(handler Handler) error {
 		if err := handler.Close(); err != nil {
+			// the write path sets l.err under l.mu, so this assignment takes it too
+			l.mu.Lock()
 			l.err = err
+			l.mu.Unlock()
 			printStderr("slog: call handler.Close() error:", err)
 		}
 		return nil
 	})
 
-	return l.err
+	l.mu.Lock()
+	err := l.err
+	l.mu.Unlock()
+	return err
 }
 
 // VisitAll logger handlers
 func (l *Logger) VisitAll(fn func(handler Handler) error) error {
-	for _, handler := range l.handlers {
+	// walk the snapshot: the handler list can be changed while a caller visits it
+	for _, handler := range l.snapshot().handlers {
 		// TIP: you can return nil for ignore error
 		if err := fn(handler); err != nil {
 			return err
@@ -340,16 +376,28 @@ func (l *Logger) VisitAll(fn func(handler Handler) error) error {
 
 // Reset the logger. will reset: handlers, processors, closed=false
 func (l *Logger) Reset() {
+	l.mu.Lock()
 	l.closed = false
-	l.ResetHandlers()
-	l.ResetProcessors()
+	l.handlers = make([]Handler, 0)
+	l.processors = make([]Processor, 0)
+	l.publishSnapshot()
+	l.mu.Unlock()
 }
 
 // ResetProcessors for the logger
-func (l *Logger) ResetProcessors() { l.processors = make([]Processor, 0) }
+func (l *Logger) ResetProcessors() {
+	l.mu.Lock()
+	l.processors = make([]Processor, 0)
+	l.mu.Unlock()
+}
 
 // ResetHandlers for the logger
-func (l *Logger) ResetHandlers() { l.handlers = make([]Handler, 0) }
+func (l *Logger) ResetHandlers() {
+	l.mu.Lock()
+	l.handlers = make([]Handler, 0)
+	l.publishSnapshot()
+	l.mu.Unlock()
+}
 
 // Exit logger handle
 func (l *Logger) Exit(code int) {
@@ -382,7 +430,7 @@ func (l *Logger) DoNothingOnPanicFatal() {
 }
 
 // HandlersNum returns the number of handlers
-func (l *Logger) HandlersNum() int { return len(l.handlers) }
+func (l *Logger) HandlersNum() int { return len(l.snapshot().handlers) }
 
 // LastErr get, will clear it after read.
 func (l *Logger) LastErr() error {
@@ -411,25 +459,47 @@ func (l *Logger) PushHandler(h Handler) { l.PushHandlers(h) }
 
 // PushHandlers to the logger
 func (l *Logger) PushHandlers(hs ...Handler) {
-	if len(hs) > 0 {
-		l.handlers = append(l.handlers, hs...)
+	if len(hs) == 0 {
+		return
 	}
+
+	l.mu.Lock()
+	l.handlers = append(l.handlers, hs...)
+	l.publishSnapshot()
+	l.mu.Unlock()
 }
 
 // SetHandlers for the logger
-func (l *Logger) SetHandlers(hs []Handler) { l.handlers = hs }
+func (l *Logger) SetHandlers(hs []Handler) {
+	l.mu.Lock()
+	l.handlers = hs
+	l.publishSnapshot()
+	l.mu.Unlock()
+}
 
 // AddProcessor to the logger
-func (l *Logger) AddProcessor(p Processor) { l.processors = append(l.processors, p) }
+func (l *Logger) AddProcessor(p Processor) { l.AddProcessors(p) }
 
 // PushProcessor to the logger, alias of AddProcessor()
-func (l *Logger) PushProcessor(p Processor) { l.processors = append(l.processors, p) }
+func (l *Logger) PushProcessor(p Processor) { l.AddProcessors(p) }
 
 // AddProcessors to the logger. alias of AddProcessor()
-func (l *Logger) AddProcessors(ps ...Processor) { l.processors = append(l.processors, ps...) }
+func (l *Logger) AddProcessors(ps ...Processor) {
+	if len(ps) == 0 {
+		return
+	}
+
+	l.mu.Lock()
+	l.processors = append(l.processors, ps...)
+	l.mu.Unlock()
+}
 
 // SetProcessors for the logger
-func (l *Logger) SetProcessors(ps []Processor) { l.processors = ps }
+func (l *Logger) SetProcessors(ps []Processor) {
+	l.mu.Lock()
+	l.processors = ps
+	l.mu.Unlock()
+}
 
 // -------------------------- New sub-logger -----------------------------
 
@@ -535,7 +605,10 @@ func (l *Logger) shouldHandle(level Level) bool {
 	if level <= FatalLevel { // panic & fatal: keep their panic/exit side effects
 		return true
 	}
-	for _, h := range l.handlers {
+
+	// read the snapshot: taking l.mu here would put the lock on every log call,
+	// including the ones this gate exists to skip.
+	for _, h := range l.snapshot().handlers {
 		if h.IsHandling(level) {
 			return true
 		}
