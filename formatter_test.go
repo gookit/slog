@@ -51,6 +51,14 @@ func TestFormattable_Format(t *testing.T) {
 	assert.Contains(t, str, "TEST_LOG_MESSAGE format")
 }
 
+func TestTextFormatterEmptyPlaceholder(t *testing.T) {
+	f := slog.NewTextFormatter("[{{}}] {{message}}")
+	assert.Eq(t, []string{"message"}, f.Fields())
+	out, err := f.Format(&slog.Record{Message: "ready"})
+	assert.NoErr(t, err)
+	assert.Eq(t, "[{{}}] ready", string(out))
+}
+
 func TestNewTextFormatter(t *testing.T) {
 	f := slog.NewTextFormatter()
 
