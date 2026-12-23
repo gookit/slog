@@ -116,6 +116,13 @@ func TestNewTimeRotateFileHandler_EveryDay(t *testing.T) {
 	checkLogFileContents(t, newFile)
 }
 
+func TestRotateTimeConstants(t *testing.T) {
+	assert.Eq(t, rotatefile.EveryDay, handler.EveryDay)
+	assert.Eq(t, rotatefile.EveryHour, handler.EveryHour)
+	assert.Eq(t, rotatefile.Every30Min, handler.Every30Minutes)
+	assert.Eq(t, rotatefile.Every15Min, handler.Every15Minutes)
+}
+
 func TestNewTimeRotateFileHandler_EveryHour(t *testing.T) {
 	clock := rotatefile.NewMockClock("2022-04-28 20:59:58")
 	logfile := "./testdata/time-rotate_EveryHour.log"
