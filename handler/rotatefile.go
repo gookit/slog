@@ -3,6 +3,7 @@ package handler
 import (
 	"github.com/gookit/goutil/x/basefn"
 	"github.com/gookit/rotatefile"
+	"github.com/gookit/slog"
 )
 
 // NewRotateFileHandler instance. It supports splitting log files by time and size
@@ -14,7 +15,11 @@ func NewRotateFileHandler(logfile string, rt rotatefile.RotateTime, fns ...Confi
 		return nil, err
 	}
 
-	h := NewSyncCloseHandler(writer, cfg.Levels)
+	// use the level settings and formatter from the config, like Config.CreateHandler()
+	h := NewSyncCloserWithLF(writer, cfg.newLevelFormattable())
+	if cfg.UseJSON {
+		h.SetFormatter(slog.NewJSONFormatter())
+	}
 	return h, nil
 }
 
