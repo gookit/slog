@@ -437,11 +437,11 @@ Add `Handler` to the logger to use:
 
 ```go
 // add to default logger
-slog.AddHander(&MyHandler{})
+slog.AddHandler(&MyHandler{})
 
 // or, add to custom logger:
 l := slog.New()
-l.AddHander(&MyHandler{})
+l.AddHandler(&MyHandler{})
 ```
 
 ## Use the built-in handlers
@@ -629,13 +629,16 @@ type Config struct {
 ```go
 	testFile := "testdata/error.log"
 
-	h := handler.NewEmptyConfig(
+	h, err := handler.NewEmptyConfig(
 			handler.WithLogfile(testFile),
 			handler.WithBuffSize(1024*8),
 			handler.WithRotateTimeString("1hour"),
 			handler.WithLogLevels(slog.DangerLevels),
 		).
 		CreateHandler()
+	if err != nil {
+		panic(err)
+	}
 
 	l := slog.NewWithHandlers(h)
 ```

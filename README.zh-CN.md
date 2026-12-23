@@ -433,11 +433,11 @@ func (h *MyHandler) Close() error {}
 
 ```go
 // 添加到默认 logger
-slog.AddHander(&MyHandler{})
+slog.AddHandler(&MyHandler{})
 
 // 或者添加到自定义 logger:
 l := slog.New()
-l.AddHander(&MyHandler{})
+l.AddHandler(&MyHandler{})
 ```
 
 ## 使用内置处理器
@@ -607,13 +607,16 @@ type Config struct {
 ```go
 	testFile := "testdata/error.log"
 
-	h := handler.NewEmptyConfig(
+	h, err := handler.NewEmptyConfig(
 			handler.WithLogfile(testFile),
 			handler.WithBuffSize(1024*8),
 			handler.WithRotateTimeString("1hour"),
 			handler.WithLogLevels(slog.DangerLevels),
 		).
 		CreateHandler()
+	if err != nil {
+		panic(err)
+	}
 
 	l := slog.NewWithHandlers(h)
 ```
