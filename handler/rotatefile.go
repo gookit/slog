@@ -73,7 +73,7 @@ type RotateTime = rotatefile.RotateTime
 // Deprecated: Please use define constants on pkg rotatefile. e.g. rotatefile.EveryDay
 const (
 	EveryDay  = rotatefile.EveryDay
-	EveryHour = rotatefile.EveryDay
+	EveryHour = rotatefile.EveryHour
 
 	Every30Minutes = rotatefile.Every30Min
 	Every15Minutes = rotatefile.Every15Min
