@@ -179,3 +179,27 @@ func checkLogFileContents(t *testing.T, logfile string) {
 	assert.Contains(t, str, "[WARNING]")
 	assert.Contains(t, str, "warning message")
 }
+
+func TestNewRotateFileHandler_honorsConfigOptions(t *testing.T) {
+	t.Run("max level", func(t *testing.T) {
+		logfile := t.TempDir() + "/max-level.log"
+		h, err := handler.NewRotateFileHandler(logfile, rotatefile.EveryHour,
+			handler.WithLogLevel(slog.ErrorLevel))
+		assert.NoErr(t, err)
+
+		assert.True(t, h.IsHandling(slog.ErrorLevel))
+		assert.False(t, h.IsHandling(slog.InfoLevel))
+		assert.NoErr(t, h.Close())
+	})
+
+	t.Run("use json", func(t *testing.T) {
+		logfile := t.TempDir() + "/use-json.log"
+		h, err := handler.NewRotateFileHandler(logfile, rotatefile.EveryHour,
+			handler.WithUseJSON(true), handler.WithBuffSize(0))
+		assert.NoErr(t, err)
+
+		_, ok := h.Formatter().(*slog.JSONFormatter)
+		assert.True(t, ok)
+		assert.NoErr(t, h.Close())
+	})
+}
