@@ -290,6 +290,7 @@ func Name2Level(s string) (Level, error) { return StringToLevel(s) }
 
 // StringToLevel parse and convert string value to Level
 func StringToLevel(s string) (Level, error) {
+	s = strings.TrimSpace(s) // eg: names split from "info, error"
 	switch strings.ToLower(s) {
 	case "panic":
 		return PanicLevel, nil
