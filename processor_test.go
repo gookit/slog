@@ -63,6 +63,41 @@ func TestLogger_AddProcessor(t *testing.T) {
 	assert.Contains(t, str, `"traceId":"traceId123abc456"`)
 }
 
+// regression: processors must not add per-record values to the kept data of a SubLogger
+func TestSubLogger_KeptDataNotPollutedByProcessor(t *testing.T) {
+	buf := new(byteutil.Buffer)
+	l := slog.NewJSONSugared(buf, slog.InfoLevel)
+	l.GlobalFields = slog.M{"app": "demo", "env": "dev"}
+	l.AddProcessor(slog.ProcessorFunc(func(r *slog.Record) {
+		r.AddField("field-"+r.Message, 1)
+		r.AddValue("data-"+r.Message, 1)
+		r.SetExtraValue("extra-"+r.Message, 1)
+	}))
+
+	sub := l.NewSub().
+		KeepFields(slog.M{"env": "test"}).
+		KeepData(slog.M{"kept": "data"}).
+		KeepExtra(slog.M{"kept": "extra"})
+
+	sub.Info("m1")
+	str := buf.ResetAndGet()
+	assert.StrContains(t, str, `"field-m1":1`)
+	assert.StrContains(t, str, `"data":{"data-m1":1,"kept":"data"}`)
+	assert.StrContains(t, str, `"extra":{"extra-m1":1,"kept":"extra"}`)
+	// global fields are kept, the fields of the sub logger win
+	assert.StrContains(t, str, `"app":"demo"`)
+	assert.StrContains(t, str, `"env":"test"`)
+
+	sub.Info("m2")
+	str = buf.ResetAndGet()
+	assert.StrContains(t, str, `"data":{"data-m2":1,"kept":"data"}`)
+	assert.NotContains(t, str, "-m1")
+
+	assert.Len(t, sub.Fields, 1)
+	assert.Len(t, sub.Data, 1)
+	assert.Len(t, sub.Extra, 1)
+}
+
 // regression: processors / Record.AddField must not mutate Logger.GlobalFields
 func TestLogger_GlobalFields_NotPollutedByProcessor(t *testing.T) {
 	buf := new(byteutil.Buffer)
