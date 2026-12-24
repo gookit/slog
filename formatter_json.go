@@ -52,7 +52,7 @@ type JSONFormatter struct {
 func NewJSONFormatter(fn ...func(f *JSONFormatter)) *JSONFormatter {
 	f := &JSONFormatter{
 		// Aliases: make(StringMap, 0),
-		Fields:     DefaultFields,
+		Fields:     append([]string(nil), DefaultFields...),
 		TimeFormat: DefaultTimeFormat,
 	}
 

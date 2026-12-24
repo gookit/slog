@@ -9,6 +9,21 @@ import (
 	"github.com/gookit/slog"
 )
 
+func TestJSONFormatterIndependentFields(t *testing.T) {
+	original := append([]string(nil), slog.DefaultFields...)
+	t.Cleanup(func() { copy(slog.DefaultFields, original) })
+
+	first := slog.NewJSONFormatter()
+	custom := slog.NewJSONFormatter(func(f *slog.JSONFormatter) {
+		f.Fields[0] = slog.FieldKeyTimestamp
+	})
+
+	assert.Eq(t, slog.FieldKeyTimestamp, custom.Fields[0])
+	assert.Eq(t, original, first.Fields)
+	assert.Eq(t, original, slog.DefaultFields)
+	assert.Eq(t, original, slog.NewJSONFormatter().Fields)
+}
+
 func TestJSONFormatterAppliesAllOptionsInOrder(t *testing.T) {
 	var calls []int
 	f := slog.NewJSONFormatter(
