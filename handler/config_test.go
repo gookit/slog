@@ -72,6 +72,9 @@ func TestConfig_fromJSON(t *testing.T) {
 func TestWithLevelNamesString(t *testing.T) {
 	c := handler.NewConfig(handler.WithLevelNamesString("info,error"))
 	assert.Eq(t, []slog.Level{slog.InfoLevel, slog.ErrorLevel}, c.Levels)
+
+	c = handler.NewConfig(handler.WithLevelNamesString("warn, error , 100"))
+	assert.Eq(t, []slog.Level{slog.WarnLevel, slog.ErrorLevel, slog.PanicLevel}, c.Levels)
 }
 
 func TestWithMaxLevelName(t *testing.T) {
