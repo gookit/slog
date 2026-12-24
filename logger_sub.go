@@ -74,10 +74,28 @@ func (sub *SubLogger) Release() {
 
 func (sub *SubLogger) withKeepCtx() *Record {
 	r := sub.l.WithContext(sub.Ctx)
-	r.Data = sub.Data
-	r.Extra = sub.Extra
-	r.Fields = sub.Fields
+
+	// NOTE: give each record its own maps. Otherwise processors / Record.AddField would
+	// add per-record values to the kept data of all later log records.
+	r.Data = copyMap(sub.Data)
+	r.Extra = copyMap(sub.Extra)
+	// r.Fields already holds a copy of Logger.GlobalFields
+	for k, v := range sub.Fields {
+		r.Fields[k] = v
+	}
 	return r
+}
+
+func copyMap(mp M) M {
+	if mp == nil {
+		return nil
+	}
+
+	cp := make(M, len(mp))
+	for k, v := range mp {
+		cp[k] = v
+	}
+	return cp
 }
 
 //
