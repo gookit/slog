@@ -178,6 +178,9 @@ func parseTemplateToFields(tplStr string) []string {
 		fieldAndOther := strings.SplitN(s, "}}", 2)
 		if len(fieldAndOther) < 2 {
 			vars = append(vars, s)
+		} else if fieldAndOther[0] == "" {
+			// Keep {{}} literal instead of emitting an empty field name.
+			vars = append(vars, "{{"+s)
 		} else {
 			vars = append(vars, fieldAndOther[0], "}}"+fieldAndOther[1])
 		}
