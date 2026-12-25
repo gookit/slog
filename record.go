@@ -169,6 +169,12 @@ func (r *Record) WithFields(fields M) *Record {
 
 // Copy new record from old record
 func (r *Record) Copy() *Record {
+	var caller *runtime.Frame
+	if r.Caller != nil {
+		frame := *r.Caller
+		caller = &frame
+	}
+
 	dataCopy := make(M, len(r.Data))
 	for k, v := range r.Data {
 		dataCopy[k] = v
@@ -187,6 +193,9 @@ func (r *Record) Copy() *Record {
 	return &Record{
 		// reuse: true, // copy record is reused
 		logger:     r.logger,
+		Caller:     caller,
+		Fmt:        r.Fmt,
+		Args:       append([]any(nil), r.Args...),
 		Channel:    r.Channel,
 		Time:       r.Time,
 		Ctx:        r.Ctx,
