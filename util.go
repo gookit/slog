@@ -170,8 +170,15 @@ func parseTemplateToFields(tplStr string) []string {
 	ss := strings.Split(tplStr, "{{")
 
 	vars := make([]string, 0, len(ss)*2)
-	for _, s := range ss {
+	for i, s := range ss {
 		if len(s) == 0 {
+			continue
+		}
+
+		// Format and Fields recognize lowercase tokens as field names.
+		// Mark a lowercase prefix as literal text before the first placeholder.
+		if i == 0 && s[0] >= 'a' && s[0] <= 'z' {
+			vars = append(vars, "}}"+s)
 			continue
 		}
 
