@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"bytes"
 	"os"
 	"testing"
 
@@ -114,4 +115,30 @@ func TestLineBuffWriter(t *testing.T) {
 	assert.Panics(t, func() {
 		handler.LineBuffOsFile(nil, 12, slog.AllLevels)
 	})
+}
+
+type closeRecorder struct {
+	bytes.Buffer
+	closed bool
+}
+
+func (c *closeRecorder) Close() error {
+	c.closed = true
+	return nil
+}
+
+func TestLineBuffWriter_flush(t *testing.T) {
+	w := &closeRecorder{}
+	h := handler.LineBuffWriter(w, 1024, slog.AllLevels)
+
+	assert.NoErr(t, h.Handle(newLogRecord("message one")))
+	assert.Empty(t, w.String())
+	assert.NoErr(t, h.Flush())
+	assert.Contains(t, w.String(), "message one")
+
+	assert.NoErr(t, h.Handle(newLogRecord("message two")))
+	assert.NotContains(t, w.String(), "message two")
+	assert.NoErr(t, h.Close())
+	assert.Contains(t, w.String(), "message two")
+	assert.False(t, w.closed)
 }

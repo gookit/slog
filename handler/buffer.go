@@ -50,13 +50,16 @@ func LineBuffOsFile(f *os.File, bufSize int, levels []slog.Level) slog.Handler {
 }
 
 // LineBuffWriter handler
+//
+// NOTE: Close flushes the buffer, but does not close the given writer.
 func LineBuffWriter(w io.Writer, bufSize int, levels []slog.Level) slog.Handler {
 	if w == nil {
 		panic("slog: the io writer cannot be nil")
 	}
 
-	out := bufwrite.NewLineWriterSize(w, bufSize)
-	return IOWriterWithLevels(out, levels)
+	// hide the Close method of w: it belongs to the caller
+	out := bufwrite.NewLineWriterSize(struct{ io.Writer }{w}, bufSize)
+	return FlushCloserWithLevels(out, levels)
 }
 
 //
