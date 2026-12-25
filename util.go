@@ -171,6 +171,10 @@ func parseTemplateToFields(tplStr string) []string {
 
 	vars := make([]string, 0, len(ss)*2)
 	for i, s := range ss {
+		if i > 0 && !strings.Contains(s, "}}") {
+			vars = append(vars, "{{"+s)
+			continue
+		}
 		if len(s) == 0 {
 			continue
 		}
