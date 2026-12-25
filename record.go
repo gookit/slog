@@ -234,8 +234,7 @@ func (r *Record) SetData(data M) *Record {
 // AddData on record
 func (r *Record) AddData(data M) *Record {
 	if r.Data == nil {
-		r.Data = data
-		return r
+		r.Data = make(M, len(data))
 	}
 
 	for k, v := range data {
@@ -276,8 +275,7 @@ func (r *Record) SetExtra(data M) *Record {
 // AddExtra information on record
 func (r *Record) AddExtra(data M) *Record {
 	if r.Extra == nil {
-		r.Extra = data
-		return r
+		r.Extra = make(M, len(data))
 	}
 
 	for k, v := range data {
@@ -313,8 +311,7 @@ func (r *Record) AddField(name string, val any) *Record {
 // AddFields add new fields to the record
 func (r *Record) AddFields(fields M) *Record {
 	if r.Fields == nil {
-		r.Fields = fields
-		return r
+		r.Fields = make(M, len(fields))
 	}
 
 	for n, v := range fields {
