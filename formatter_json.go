@@ -76,6 +76,18 @@ func (f *JSONFormatter) AddField(name string) *JSONFormatter {
 	return f
 }
 
+func jsonFieldValue(field string, value any) any {
+	if field == FieldKeyError {
+		switch value.(type) {
+		case json.Marshaler, encoding.TextMarshaler:
+			// Preserve the custom representation.
+		case error:
+			return fmt.Sprint(value)
+		}
+	}
+	return value
+}
+
 var jsonPool bytebufferpool.Pool
 
 // Format a log record to JSON bytes
@@ -114,19 +126,11 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 	// Reserve literal custom field names before moving collisions.
 	var collisions []string
 	for field, value := range r.Fields {
-		if field == FieldKeyError {
-			switch value.(type) {
-			case json.Marshaler, encoding.TextMarshaler:
-				// Preserve the custom representation.
-			case error:
-				value = fmt.Sprint(value)
-			}
-		}
 		if _, has := logData[field]; has {
 			collisions = append(collisions, field)
 			continue
 		}
-		logData[field] = value
+		logData[field] = jsonFieldValue(field, value)
 	}
 	sort.Strings(collisions)
 	for _, field := range collisions {
@@ -137,7 +141,7 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 			}
 			fieldKey = "fields." + fieldKey
 		}
-		logData[fieldKey] = r.Fields[field]
+		logData[fieldKey] = jsonFieldValue(field, r.Fields[field])
 	}
 
 	// sort.Interface()
