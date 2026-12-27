@@ -1,5 +1,7 @@
 package slog
 
+import "time"
+
 //
 // ---------------------------------------------------------------------------
 // Do write log message
@@ -32,9 +34,13 @@ func (r *Record) Init(lowerLevelName bool) {
 		r.levelName = r.Level.Name()
 	}
 
-	// init log time
+	// init log time. a record built outside of a logger has no clock
 	if r.Time.IsZero() {
-		r.Time = r.logger.TimeClock.Now()
+		if r.logger != nil {
+			r.Time = r.logger.TimeClock.Now()
+		} else {
+			r.Time = time.Now()
+		}
 	}
 
 	// r.microSecond = r.Time.Nanosecond() / 1000
