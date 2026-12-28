@@ -179,9 +179,9 @@ func parseTemplateToFields(tplStr string) []string {
 			continue
 		}
 
-		// Format and Fields recognize lowercase tokens as field names.
-		// Mark a lowercase prefix as literal text before the first placeholder.
-		if i == 0 && s[0] >= 'a' && s[0] <= 'z' {
+		// Before the first "{{", neither a lowercase name nor "}}" is
+		// part of a placeholder. Mark such prefixes as literal text.
+		if i == 0 && ((s[0] >= 'a' && s[0] <= 'z') || strings.Contains(s, "}}")) {
 			vars = append(vars, "}}"+s)
 			continue
 		}
