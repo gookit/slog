@@ -30,3 +30,16 @@ func TestLiteralClosingBraces(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomTemplateNames(t *testing.T) {
+	for _, name := range []string{"RequestID", "_trace", "用户"} {
+		f := NewTextFormatter(name + "={{" + name + "}} {{message}}")
+		got, err := f.Format(&Record{Message: "ok", Fields: M{name: "abc"}})
+		if err != nil || string(got) != name+"=abc ok" {
+			t.Errorf("%s: formatted %q, err %v", name, got, err)
+		}
+		if fields := f.Fields(); len(fields) != 2 || fields[0] != name || fields[1] != "message" {
+			t.Errorf("%s: unexpected fields %v", name, fields)
+		}
+	}
+}

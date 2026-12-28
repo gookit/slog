@@ -27,10 +27,7 @@ var ColorTheme = map[Level]color.Color{
 type TextFormatter struct {
 	// template text template for render output log messages
 	template string
-	// fields list, parsed from template string.
-	//
-	// NOTE: contains no-field items in the list. eg: ["level", "}}"}
-	fields []string
+	parts    []templatePart
 
 	// TimeFormat the time format layout. default is DefaultTimeFormat
 	TimeFormat string
@@ -114,7 +111,7 @@ func (f *TextFormatter) WithOptions(fns ...TextFormatterFn) *TextFormatter {
 // SetTemplate set the log format template and update field-map
 func (f *TextFormatter) SetTemplate(fmtTpl string) {
 	f.template = fmtTpl
-	f.fields = parseTemplateToFields(fmtTpl)
+	f.parts = parseTemplateToFields(fmtTpl)
 }
 
 // Template get
@@ -130,10 +127,10 @@ func (f *TextFormatter) WithEnableColor(enable bool) *TextFormatter {
 
 // Fields get an export field list
 func (f *TextFormatter) Fields() []string {
-	ss := make([]string, 0, len(f.fields)/2)
-	for _, s := range f.fields {
-		if s[0] >= 'a' && s[0] <= 'z' {
-			ss = append(ss, s)
+	ss := make([]string, 0, len(f.parts)/2)
+	for _, part := range f.parts {
+		if part.isField {
+			ss = append(ss, part.text)
 		}
 	}
 	return ss
@@ -156,18 +153,13 @@ func (f *TextFormatter) Format(r *Record) ([]byte, error) {
 	// record formatted custom fields
 	formattedFields := make(map[string]struct{})
 
-	for _, field := range f.fields {
-		// is not field name. eg: "}}] "
-		if field[0] < 'a' || field[0] > 'z' {
-			// remove left "}}"
-			if len(field) > 1 && field[0:2] == "}}" {
-				buf.WriteString(field[2:])
-			} else {
-				buf.WriteString(field)
-			}
+	for _, part := range f.parts {
+		if !part.isField {
+			buf.WriteString(part.text)
 			continue
 		}
 
+		field := part.text
 		switch {
 		case field == FieldKeyDatetime:
 			buf.B = r.Time.AppendFormat(buf.B, f.TimeFormat)

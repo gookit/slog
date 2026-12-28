@@ -166,38 +166,30 @@ func mapToString(mp map[string]any) string {
 	return strutil.Byte2str(buf)
 }
 
-func parseTemplateToFields(tplStr string) []string {
-	ss := strings.Split(tplStr, "{{")
+type templatePart struct {
+	text    string
+	isField bool
+}
 
-	vars := make([]string, 0, len(ss)*2)
-	for i, s := range ss {
-		if i > 0 && !strings.Contains(s, "}}") {
-			vars = append(vars, "{{"+s)
+func parseTemplateToFields(tplStr string) []templatePart {
+	segments := strings.Split(tplStr, "{{")
+	parts := make([]templatePart, 0, len(segments)*2)
+	if segments[0] != "" {
+		parts = append(parts, templatePart{text: segments[0]})
+	}
+	for _, s := range segments[1:] {
+		name, rest, ok := strings.Cut(s, "}}")
+		if !ok || name == "" {
+			// Preserve unfinished and empty placeholders as literal text.
+			parts = append(parts, templatePart{text: "{{" + s})
 			continue
 		}
-		if len(s) == 0 {
-			continue
-		}
-
-		// Before the first "{{", neither a lowercase name nor "}}" is
-		// part of a placeholder. Mark such prefixes as literal text.
-		if i == 0 && ((s[0] >= 'a' && s[0] <= 'z') || strings.Contains(s, "}}")) {
-			vars = append(vars, "}}"+s)
-			continue
-		}
-
-		fieldAndOther := strings.SplitN(s, "}}", 2)
-		if len(fieldAndOther) < 2 {
-			vars = append(vars, s)
-		} else if fieldAndOther[0] == "" {
-			// Keep {{}} literal instead of emitting an empty field name.
-			vars = append(vars, "{{"+s)
-		} else {
-			vars = append(vars, fieldAndOther[0], "}}"+fieldAndOther[1])
+		parts = append(parts, templatePart{text: name, isField: true})
+		if rest != "" {
+			parts = append(parts, templatePart{text: rest})
 		}
 	}
-
-	return vars
+	return parts
 }
 
 func printStderr(args ...any) {
