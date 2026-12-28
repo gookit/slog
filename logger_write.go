@@ -71,7 +71,7 @@ func (l *Logger) writeRecord(level Level, r *Record) {
 
 	// a closed logger has closed handlers: writing to them only fails per record,
 	// so the record is dropped once Close() has run. The panic/exit side effects
-	// of the level are kept below.
+	// of the level are kept, see afterWrite.
 	if !l.closed {
 		for _, handler := range l.handlers {
 			if handler.IsHandling(level) {
@@ -95,9 +95,12 @@ func (l *Logger) writeRecord(level Level, r *Record) {
 		}
 	}
 
-	// ---- after write log ----
 	r.Time = emptyTime
+}
 
+// afterWrite calls the panic func or exits, by level. It runs without the lock,
+// so that the panic func and the exit handlers can use the logger.
+func (l *Logger) afterWrite(level Level, r *Record) {
 	if level <= PanicLevel {
 		l.PanicFunc(r)
 	} else if level <= FatalLevel {

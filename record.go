@@ -377,6 +377,7 @@ func (r *Record) log(level Level, args []any) {
 	r.Message = formatArgsWithSpaces(args)
 	// do write log, then release record
 	r.logger.writeRecord(level, r)
+	r.logger.afterWrite(level, r)
 	r.logger.releaseRecord(r)
 }
 
@@ -389,6 +390,7 @@ func (r *Record) logf(level Level, format string, args []any) {
 	r.Message = fmt.Sprintf(format, args...)
 	// do write log, then release record
 	r.logger.writeRecord(level, r)
+	r.logger.afterWrite(level, r)
 	r.logger.releaseRecord(r)
 }
 
