@@ -279,3 +279,12 @@ func TestRecord_WithDataCopiesTheMap(t *testing.T) {
 	assert.NotContains(t, out, "bob")
 	assert.NotContains(t, out, "added")
 }
+
+func TestRecord_Init_without_logger(t *testing.T) {
+	// a record can be built outside of a logger, eg: when testing a formatter
+	r := &slog.Record{Level: slog.InfoLevel, Message: "hi"}
+	r.Init(false)
+
+	assert.False(t, r.Time.IsZero())
+	assert.Eq(t, "INFO", r.LevelName())
+}
