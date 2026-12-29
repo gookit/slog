@@ -87,6 +87,14 @@ func TestName2Level(t *testing.T) {
 	level, err = slog.StringToLevel("300")
 	assert.NoErr(t, err)
 	assert.Eq(t, slog.ErrorLevel, level)
+
+	// Numeric levels must not wrap around the uint32 Level type:
+	// "-100" used to become 4294967196 and "4294967296" became 0.
+	for _, name := range []string{"-100", "4294967296", "99999999999999999999"} {
+		level, err = slog.StringToLevel(name)
+		assert.Err(t, err)
+		assert.Eq(t, slog.Level(0), level)
+	}
 }
 
 func TestLevel_methods(t *testing.T) {
