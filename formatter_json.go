@@ -76,16 +76,39 @@ func (f *JSONFormatter) AddField(name string) *JSONFormatter {
 	return f
 }
 
-func jsonFieldValue(field string, value any) any {
-	if field == FieldKeyError {
-		switch value.(type) {
-		case json.Marshaler, encoding.TextMarshaler:
-			// Preserve the custom representation.
-		case error:
-			return fmt.Sprint(value)
-		}
+// jsonValue returns the text of an error, because encoding/json only writes the
+// exported fields of its type, which is "{}" for most errors.
+func jsonValue(value any) any {
+	switch value.(type) {
+	case json.Marshaler, encoding.TextMarshaler:
+		// Preserve the custom representation.
+	case error:
+		return fmt.Sprint(value)
 	}
 	return value
+}
+
+// jsonMap applies jsonValue to the values of a map. The given map is not modified.
+func jsonMap(mp M) M {
+	var out M
+	for key, value := range mp {
+		if _, ok := value.(error); !ok {
+			continue
+		}
+
+		if out == nil {
+			out = make(M, len(mp))
+			for k, v := range mp {
+				out[k] = v
+			}
+		}
+		out[key] = jsonValue(value)
+	}
+
+	if out == nil {
+		return mp
+	}
+	return out
 }
 
 var jsonPool bytebufferpool.Pool
@@ -115,9 +138,9 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 		case field == FieldKeyMessage:
 			logData[outName] = r.Message
 		case field == FieldKeyData:
-			logData[outName] = r.Data
+			logData[outName] = jsonMap(r.Data)
 		case field == FieldKeyExtra:
-			logData[outName] = r.Extra
+			logData[outName] = jsonMap(r.Extra)
 			// default:
 			// 	logData[outName] = r.Fields[field]
 		}
@@ -130,7 +153,7 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 			collisions = append(collisions, field)
 			continue
 		}
-		logData[field] = jsonFieldValue(field, value)
+		logData[field] = jsonValue(value)
 	}
 	sort.Strings(collisions)
 	for _, field := range collisions {
@@ -141,7 +164,7 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 			}
 			fieldKey = "fields." + fieldKey
 		}
-		logData[fieldKey] = jsonFieldValue(field, r.Fields[field])
+		logData[fieldKey] = jsonValue(r.Fields[field])
 	}
 
 	// sort.Interface()
