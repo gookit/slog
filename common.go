@@ -312,8 +312,11 @@ func StringToLevel(s string) (Level, error) {
 
 	// is int value, try to parse as int
 	if strutil.IsInt(s) {
-		iVal := strutil.SafeInt(s)
-		return Level(iVal), nil
+		// Level is a uint32: reject negative or overflowing values
+		// instead of wrapping them around (eg: "-100" or "4294967296").
+		if iVal, err := strconv.ParseUint(s, 10, 32); err == nil {
+			return Level(iVal), nil
+		}
 	}
 	return 0, errors.New("slog: invalid log level name: " + s)
 }
