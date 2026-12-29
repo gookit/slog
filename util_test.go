@@ -10,20 +10,15 @@ import (
 	"github.com/gookit/goutil/x/assert"
 )
 
-func revertTemplateString(ss []string) string {
+func revertTemplateString(parts []templatePart) string {
 	var sb strings.Builder
-	for _, s := range ss {
-		// is field
-		if s[0] >= 'a' && s[0] <= 'z' {
-			sb.WriteString("{{")
-			sb.WriteString(s)
-			// sb.WriteString("}}")
+	for _, part := range parts {
+		if part.isField {
+			sb.WriteString("{{" + part.text + "}}")
 		} else {
-			sb.WriteString(s)
+			sb.WriteString(part.text)
 		}
 	}
-
-	// sb.WriteByte('\n')
 	return sb.String()
 }
 
