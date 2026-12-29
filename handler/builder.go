@@ -114,11 +114,13 @@ func (b *Builder) Build() slog.FormattableHandler {
 	}
 
 	if b.Logfile != "" {
-		w, err := b.CreateWriter()
+		// CreateHandler adds the buffer.
+		h, err := b.CreateHandler()
 		if err != nil {
 			panic(err)
 		}
-		return b.buildFromWriter(w)
+		b.reset()
+		return h
 	}
 
 	panic("slog: missing information for build slog handler")
@@ -127,32 +129,20 @@ func (b *Builder) Build() slog.FormattableHandler {
 // Build slog handler.
 func (b *Builder) buildFromWriter(w io.Writer) (h slog.FormattableHandler) {
 	defer b.reset()
-	bufSize := b.BuffSize
 	lf := b.newLevelFormattable()
 
-	if scw, ok := w.(SyncCloseWriter); ok {
-		if bufSize > 0 {
-			scw = b.wrapBuffer(scw)
-		}
+	// The buffer is a SyncCloseWriter, so Flush() and Close() of the handler write it out.
+	if b.BuffSize > 0 {
+		w = b.wrapBuffer(w)
+	}
 
+	if scw, ok := w.(SyncCloseWriter); ok {
 		h = NewSyncCloserWithLF(scw, lf)
 	} else if fcw, ok := w.(FlushCloseWriter); ok {
-		if bufSize > 0 {
-			fcw = b.wrapBuffer(fcw)
-		}
-
 		h = NewFlushCloserWithLF(fcw, lf)
 	} else if wc, ok := w.(io.WriteCloser); ok {
-		if bufSize > 0 {
-			wc = b.wrapBuffer(wc)
-		}
-
 		h = NewWriteCloserWithLF(wc, lf)
 	} else {
-		if bufSize > 0 {
-			w = b.wrapBuffer(w)
-		}
-
 		h = NewIOWriterWithLF(w, lf)
 	}
 
