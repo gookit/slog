@@ -412,6 +412,29 @@ func TestLogger_ExitHandlerWithError(t *testing.T) {
 	assert.Eq(t, "slog: run exit handler recovered, error: test error\n", str)
 }
 
+func TestExitHandler_continueAfterPanic(t *testing.T) {
+	defer slog.Reset()
+	slog.ResetExitHandlers(true)
+
+	var ran []string
+	l := slog.NewWithConfig(func(l *slog.Logger) {
+		l.ExitFunc = func(code int) { ran = append(ran, "exit") }
+	})
+
+	l.RegisterExitHandler(func() { panic("logger error") })
+	l.RegisterExitHandler(func() { ran = append(ran, "logger") })
+	slog.RegisterExitHandler(func() { panic("global error") })
+	slog.RegisterExitHandler(func() { ran = append(ran, "global") })
+
+	testutil.RewriteStderr()
+	l.Exit(1)
+	str := testutil.RestoreStderr()
+
+	assert.Eq(t, []string{"logger", "global", "exit"}, ran)
+	assert.StrContains(t, str, "slog: run exit handler recovered, error: logger error\n")
+	assert.StrContains(t, str, "slog: run exit handler(global) recovered, error: global error\n")
+}
+
 func TestLogger_PrependExitHandler(t *testing.T) {
 	l := slog.NewWithConfig(func(l *slog.Logger) {
 		l.ExitFunc = doNothing

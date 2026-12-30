@@ -412,14 +412,8 @@ func (l *Logger) Exit(code int) {
 }
 
 func (l *Logger) runExitHandlers() {
-	defer func() {
-		if err := recover(); err != nil {
-			printStderr("slog: run exit handler recovered, error:", err)
-		}
-	}()
-
 	for _, handler := range l.exitHandlers {
-		handler()
+		runExitHandler(handler, "slog: run exit handler recovered, error:")
 	}
 }
 
