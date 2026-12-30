@@ -111,6 +111,26 @@ func jsonMap(mp M) M {
 	return out
 }
 
+// replaceInvalid returns a copy of the map where the values that can't be written as JSON
+// are replaced by the reason. With nested=true, maps in the map are handled the same way.
+func replaceInvalid(mp M, nested bool) M {
+	out := make(M, len(mp))
+	for key, value := range mp {
+		_, err := json.Marshal(value)
+		sub, isMap := value.(M)
+
+		switch {
+		case err == nil:
+			out[key] = value
+		case isMap && nested:
+			out[key] = replaceInvalid(sub, false)
+		default:
+			out[key] = "!ERROR: " + err.Error()
+		}
+	}
+	return out
+}
+
 var jsonPool bytebufferpool.Pool
 
 // Format a log record to JSON bytes
@@ -182,6 +202,11 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 
 	// has been added newline in Encode().
 	err := encoder.Encode(logData)
+	if err != nil {
+		// One value can't be written as JSON, e.g. a func or NaN. Don't lose the whole record.
+		buf.Reset()
+		err = encoder.Encode(replaceInvalid(logData, true))
+	}
 	// NOTE: return an independent copy. buf is returned to the shared pool on
 	// defer, so returning buf.Bytes() directly would race with a concurrent
 	// Format() that reuses the same buffer. See TextFormatter.Format for detail.
