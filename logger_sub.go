@@ -74,6 +74,8 @@ func (sub *SubLogger) Release() {
 
 func (sub *SubLogger) withKeepCtx() *Record {
 	r := sub.l.WithContext(sub.Ctx)
+	// skip the SubLogger method, so the caller is the code that uses the sub logger
+	r.CallerSkip++
 
 	// NOTE: give each record its own maps. Otherwise processors / Record.AddField would
 	// add per-record values to the kept data of all later log records.
