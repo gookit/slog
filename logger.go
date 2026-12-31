@@ -561,8 +561,11 @@ func (l *Logger) WithValue(key string, value any) *Record {
 }
 
 // WithExtra new record with extra data
+//
+// The record keeps its own copy of the map, as WithData does, so a processor that adds
+// an extra value does not change the map of the caller.
 func (l *Logger) WithExtra(ext M) *Record {
-	return l.newRecord().SetExtra(ext)
+	return l.newRecord().SetExtra(copyMap(ext))
 }
 
 // WithTime new record with time.Time

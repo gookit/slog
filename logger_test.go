@@ -419,3 +419,48 @@ func TestLogger_Sub(t *testing.T) {
 	assert.Nil(t, sub.Extra)
 	assert.Nil(t, sub.Fields)
 }
+
+func TestSubLogger_keepsOwnMaps(t *testing.T) {
+	h := newTestHandler()
+	l := slog.NewWithHandlers(h)
+
+	fields := slog.M{"app": "order"}
+	data := slog.M{"user": "alice"}
+	extra := slog.M{"ip": "127.0.0.1"}
+
+	// two sub loggers can start from the same maps
+	sub1 := l.NewSub().KeepFields(fields).KeepData(data).KeepExtra(extra).KeepField("job", "a")
+	sub2 := l.NewSub().KeepFields(fields).KeepField("task", "b")
+
+	assert.Eq(t, slog.M{"app": "order"}, fields)
+	assert.Eq(t, slog.M{"app": "order", "job": "a"}, sub1.Fields)
+	assert.Eq(t, slog.M{"app": "order", "task": "b"}, sub2.Fields)
+
+	// a later change of the maps is not logged
+	data["user"] = "bob"
+	extra["ip"] = "10.0.0.1"
+	sub1.Info("a message")
+
+	s := h.ResetGet()
+	assert.StrContains(t, s, "alice")
+	assert.StrContains(t, s, "127.0.0.1")
+	assert.StrNotContains(t, s, "bob")
+	assert.StrNotContains(t, s, "10.0.0.1")
+}
+
+func TestLogger_WithExtra_copiesTheMap(t *testing.T) {
+	h := newTestHandler()
+	l := slog.NewWithHandlers(h)
+	l.AddProcessor(slog.MemoryUsage)
+
+	extra := slog.M{"ip": "127.0.0.1"}
+	r := l.WithExtra(extra)
+	extra["ip"] = "10.0.0.1"
+	r.Info("a message")
+
+	s := h.ResetGet()
+	assert.StrContains(t, s, "127.0.0.1")
+	assert.StrContains(t, s, "memoryUsage")
+	// the processor adds its value to the record only
+	assert.Eq(t, slog.M{"ip": "10.0.0.1"}, extra)
+}
