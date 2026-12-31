@@ -329,15 +329,20 @@ func StringToLevel(s string) (Level, error) {
 var exitHandlers = make([]func(), 0)
 
 func runExitHandlers() {
+	for _, handler := range exitHandlers {
+		runExitHandler(handler, "slog: run exit handler(global) recovered, error:")
+	}
+}
+
+// runExitHandler recovers from a panic of the handler, so the next handlers still run.
+func runExitHandler(handler func(), errMsg string) {
 	defer func() {
 		if err := recover(); err != nil {
-			printStderr("slog: run exit handler(global) recovered, error:", err)
+			printStderr(errMsg, err)
 		}
 	}()
 
-	for _, handler := range exitHandlers {
-		handler()
-	}
+	handler()
 }
 
 // ExitHandlers get all global exitHandlers
