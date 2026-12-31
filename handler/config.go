@@ -97,14 +97,14 @@ type Config struct {
 
 // NewEmptyConfig new config instance
 func NewEmptyConfig(fns ...ConfigFn) *Config {
-	c := &Config{Levels: slog.AllLevels}
+	c := &Config{Levels: append([]slog.Level(nil), slog.AllLevels...)}
 	return c.WithConfigFn(fns...)
 }
 
 // NewConfig new config instance with some default settings.
 func NewConfig(fns ...ConfigFn) *Config {
 	c := &Config{
-		Levels:   slog.AllLevels,
+		Levels:   append([]slog.Level(nil), slog.AllLevels...),
 		BuffMode: BuffModeLine,
 		BuffSize: DefaultBufferSize,
 		// rotate file settings

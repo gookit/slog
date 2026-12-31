@@ -44,6 +44,24 @@ func TestNewConfig(t *testing.T) {
 	assert.Eq(t, []slog.Level{slog.InfoLevel, slog.DebugLevel}, c.Levels)
 }
 
+func TestConfigIndependentDefaultLevels(t *testing.T) {
+	for name, newConfig := range map[string]func(...handler.ConfigFn) *handler.Config{
+		"NewConfig":      handler.NewConfig,
+		"NewEmptyConfig": handler.NewEmptyConfig,
+	} {
+		t.Run(name, func(t *testing.T) {
+			original := append(slog.Levels(nil), slog.AllLevels...)
+			t.Cleanup(func() { copy(slog.AllLevels, original) })
+
+			first, second := newConfig(), newConfig()
+			assert.NoErr(t, second.FromJSON([]byte(`{"levels":["info"]}`)))
+			assert.Eq(t, []slog.Level{slog.InfoLevel}, second.Levels)
+			assert.Eq(t, []slog.Level(original), first.Levels)
+			assert.Eq(t, original, slog.AllLevels)
+		})
+	}
+}
+
 func TestConfig_fromJSON(t *testing.T) {
 	c := &handler.Config{}
 	assert.Eq(t, slog.LevelModeList, c.LevelMode)
