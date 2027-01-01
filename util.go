@@ -179,6 +179,8 @@ func parseTemplateToFields(tplStr string) []templatePart {
 	}
 	for _, s := range segments[1:] {
 		name, rest, ok := strings.Cut(s, "}}")
+		// Allow spaces around the field name, as in {{ level }}.
+		name = strings.TrimSpace(name)
 		if !ok || name == "" {
 			// Preserve unfinished and empty placeholders as literal text.
 			parts = append(parts, templatePart{text: "{{" + s})
