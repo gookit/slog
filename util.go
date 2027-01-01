@@ -82,16 +82,22 @@ func formatCaller(rf *runtime.Frame, flag uint8, userFn CallerFormatFn) (cs stri
 		i += strings.IndexByte(rf.Function[i+1:], '.')
 		return rf.Function[:i+1] + "," + filepath.Base(rf.File) + ":" + lineNum
 	case CallerFlagFnlFcn:
-		ss := strings.Split(rf.Function, ".")
-		return filepath.Base(rf.File) + ":" + lineNum + "," + ss[len(ss)-1]
+		return filepath.Base(rf.File) + ":" + lineNum + "," + shortFuncName(rf.Function)
 	case CallerFlagFnLine:
 		return filepath.Base(rf.File) + ":" + lineNum
 	case CallerFlagFcName:
-		ss := strings.Split(rf.Function, ".")
-		return ss[len(ss)-1]
+		return shortFuncName(rf.Function)
 	default: // CallerFlagFpLine
 		return rf.File + ":" + lineNum
 	}
+}
+
+// shortFuncName returns the func name without the package and receiver.
+//
+// Go reports the type params of generic funcs as "[...]", eg: "main.Fn[...]"
+func shortFuncName(name string) string {
+	name = strings.ReplaceAll(name, "[...]", "")
+	return name[strings.LastIndexByte(name, '.')+1:]
 }
 
 var msgBufPool bytebufferpool.Pool
