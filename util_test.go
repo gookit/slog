@@ -1,6 +1,7 @@
 package slog
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -90,4 +91,28 @@ func TestUtil_formatArgsWithSpaces(t *testing.T) {
 	}
 
 	assert.NotEmpty(t, formatArgsWithSpaces([]any{timex.Now().T()}))
+}
+
+func genericFuncFrame[T any](_ T) runtime.Frame {
+	fr, _ := getCaller(2)
+	return fr
+}
+
+// regression: the name of a generic func ends in "[...]", splitting it by "." left only "]"
+func TestUtil_formatCaller_genericFunc(t *testing.T) {
+	fr := genericFuncFrame(1)
+	assert.Eq(t, "genericFuncFrame", formatCaller(&fr, CallerFlagFcName, nil))
+
+	cs := formatCaller(&fr, CallerFlagFnlFcn, nil)
+	assert.True(t, strings.HasSuffix(cs, ",genericFuncFrame"), "caller: %s", cs)
+
+	for name, want := range map[string]string{
+		"main.Fn":               "Fn",
+		"main.Fn[...]":          "Fn",
+		"main.Fn[...].func1":    "func1",
+		"main.(*List[...]).Add": "Add",
+		"a.com/b.v2/c.(*T).Do":  "Do",
+	} {
+		assert.Eq(t, want, formatCaller(&runtime.Frame{Function: name}, CallerFlagFcName, nil))
+	}
 }
