@@ -142,7 +142,10 @@ var textPool bytebufferpool.Pool
 //
 //goland:noinspection GoUnhandledErrorResult
 func (f *TextFormatter) Format(r *Record) ([]byte, error) {
-	f.beforeFormat()
+	encode := f.EncodeFunc
+	if encode == nil {
+		encode = EncodeToString
+	}
 	buf := textPool.Get()
 	// NOTE: must return an independent copy of the bytes. The buffer is put
 	// back to the pool on return, and the pool is shared across loggers/handlers.
@@ -179,16 +182,16 @@ func (f *TextFormatter) Format(r *Record) ([]byte, error) {
 			buf.WriteString(f.renderColorText(field, r.Message, r.Level))
 		case field == FieldKeyData:
 			if f.FullDisplay || len(r.Data) > 0 {
-				buf.WriteString(f.EncodeFunc(r.Data))
+				buf.WriteString(encode(r.Data))
 			}
 		case field == FieldKeyExtra:
 			if f.FullDisplay || len(r.Extra) > 0 {
-				buf.WriteString(f.EncodeFunc(r.Extra))
+				buf.WriteString(encode(r.Extra))
 			}
 		default:
 			if _, ok := r.Fields[field]; ok {
 				formattedFields[field] = struct{}{}
-				buf.WriteString(f.EncodeFunc(r.Fields[field]))
+				buf.WriteString(encode(r.Fields[field]))
 			} else {
 				buf.WriteString(field)
 			}
@@ -204,21 +207,11 @@ func (f *TextFormatter) Format(r *Record) ([]byte, error) {
 			}
 		}
 		buf.WriteString("UN-CONFIGURED FIELDS: ")
-		buf.WriteString(f.EncodeFunc(unformattedFields))
+		buf.WriteString(encode(unformattedFields))
 		buf.WriteByte('\n')
 	}
 
 	return append([]byte(nil), buf.B...), nil
-}
-
-func (f *TextFormatter) beforeFormat() {
-	// if f.BeforeFunc == nil {}
-	if f.EncodeFunc == nil {
-		f.EncodeFunc = EncodeToString
-	}
-	if f.ColorTheme == nil {
-		f.ColorTheme = ColorTheme
-	}
 }
 
 func (f *TextFormatter) renderColorText(field, s string, l Level) string {
@@ -237,7 +230,11 @@ func (f *TextFormatter) renderColorText(field, s string, l Level) string {
 	}
 
 	// output colored logs for console output
-	if theme, ok := f.ColorTheme[l]; ok {
+	colors := f.ColorTheme
+	if colors == nil {
+		colors = ColorTheme
+	}
+	if theme, ok := colors[l]; ok {
 		return theme.Render(s)
 	}
 	return s

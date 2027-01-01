@@ -48,3 +48,29 @@ func TestFormatter_ConcurrentLoggers_NoRace(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestSharedTextFormatterDefaults(t *testing.T) {
+	var f TextFormatter
+	f.SetTemplate("{{message}} {{data}}")
+	f.EnableColor = true
+	want := ColorTheme[InfoLevel].Render("hello") + " " + EncodeToString(M{"id": 42})
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := &Record{Level: InfoLevel, Message: "hello", Data: M{"id": 42}}
+			<-start
+			got, err := f.Format(r)
+			if err != nil || string(got) != want {
+				t.Errorf("Format returned %q, %v; want %q, nil", got, err, want)
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	if f.EncodeFunc != nil || f.ColorTheme != nil {
+		t.Error("Format changed the shared formatter")
+	}
+}
