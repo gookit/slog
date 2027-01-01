@@ -58,6 +58,7 @@ func NewFlushCloseHandler(out FlushCloseWriter, levels []slog.Level) *FlushClose
 // Close the handler
 func (h *FlushCloseHandler) Close() error {
 	if err := h.Flush(); err != nil {
+		_ = h.Output.Close()
 		return err
 	}
 	return h.Output.Close()

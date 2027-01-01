@@ -57,6 +57,7 @@ func NewSyncCloseHandler(out SyncCloseWriter, levels []slog.Level) *SyncCloseHan
 // Close the handler
 func (h *SyncCloseHandler) Close() error {
 	if err := h.Flush(); err != nil {
+		_ = h.Output.Close()
 		return err
 	}
 	return h.Output.Close()

@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -11,6 +12,61 @@ import (
 	"github.com/gookit/slog"
 	"github.com/gookit/slog/handler"
 )
+
+type recordingCloseWriter struct {
+	bytes.Buffer
+	calls    []string
+	flushErr error
+	closeErr error
+}
+
+func (w *recordingCloseWriter) Flush() error {
+	w.calls = append(w.calls, "Flush")
+	return w.flushErr
+}
+
+func (w *recordingCloseWriter) Sync() error {
+	w.calls = append(w.calls, "Sync")
+	return w.flushErr
+}
+
+func (w *recordingCloseWriter) Close() error {
+	w.calls = append(w.calls, "Close")
+	return w.closeErr
+}
+
+func TestWriterHandlerClose(t *testing.T) {
+	flushErr := errors.New("flush failed")
+	closeErr := errors.New("close failed")
+	for _, tt := range []struct {
+		name     string
+		flushErr error
+		closeErr error
+		wantErr  error
+	}{
+		{"success", nil, nil, nil},
+		{"flush error", flushErr, nil, flushErr},
+		{"close error", nil, closeErr, closeErr},
+		{"both errors", flushErr, closeErr, flushErr},
+	} {
+		t.Run("Flush/"+tt.name, func(t *testing.T) {
+			w := &recordingCloseWriter{flushErr: tt.flushErr, closeErr: tt.closeErr}
+			h := handler.NewFlushCloser(w, slog.AllLevels)
+			if err := h.Close(); err != tt.wantErr {
+				t.Errorf("Close() = %v, want %v", err, tt.wantErr)
+			}
+			assert.Eq(t, []string{"Flush", "Close"}, w.calls)
+		})
+		t.Run("Sync/"+tt.name, func(t *testing.T) {
+			w := &recordingCloseWriter{flushErr: tt.flushErr, closeErr: tt.closeErr}
+			h := handler.NewSyncCloser(w, slog.AllLevels)
+			if err := h.Close(); err != tt.wantErr {
+				t.Errorf("Close() = %v, want %v", err, tt.wantErr)
+			}
+			assert.Eq(t, []string{"Sync", "Close"}, w.calls)
+		})
+	}
+}
 
 func TestNewIOWriter(t *testing.T) {
 	w := new(bytes.Buffer)
