@@ -36,8 +36,11 @@ func (sub *SubLogger) KeepCtx(ctx context.Context) *SubLogger {
 }
 
 // KeepFields keep custom fields data for all log records
+//
+// The sub logger keeps its own copy of the map, so KeepField does not change the map of the caller.
+// KeepData and KeepExtra copy the map too.
 func (sub *SubLogger) KeepFields(fields M) *SubLogger {
-	sub.Fields = fields
+	sub.Fields = copyMap(fields)
 	return sub
 }
 
@@ -53,13 +56,13 @@ func (sub *SubLogger) KeepField(field string, value any) *SubLogger {
 
 // KeepData keep data for all log records
 func (sub *SubLogger) KeepData(data M) *SubLogger {
-	sub.Data = data
+	sub.Data = copyMap(data)
 	return sub
 }
 
 // KeepExtra keep extra data for all log records
 func (sub *SubLogger) KeepExtra(extra M) *SubLogger {
-	sub.Extra = extra
+	sub.Extra = copyMap(extra)
 	return sub
 }
 
