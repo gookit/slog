@@ -112,6 +112,12 @@ func (sl *SugaredLogger) Handle(record *Record) error {
 //
 //	if enable async/buffer mode, please call the Close() before exit.
 func (sl *SugaredLogger) Close() error {
+	// The SugaredLogger is a handler of its own Logger, so Logger.Close() (eg: from
+	// MustClose()) calls this method, and closes the other handlers by itself.
+	if sl.Logger.snapshot().closed {
+		return nil
+	}
+
 	_ = sl.Logger.VisitAll(func(handler Handler) error {
 		// TIP: must exclude self, because self is a handler
 		if _, ok := handler.(*SugaredLogger); !ok {
